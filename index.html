@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1f2328; }
+  button { font: inherit; cursor: pointer; background: #fff; border: 1px solid #c8ccd1; border-radius: 4px; padding: 4px 10px; }
+  button.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+  input { font: inherit; }
+  [hidden] { display: none !important; }
+  .muted { color: #666; font-size: 13px; }
+  .error { color: #b3261e; font-size: 13px; }
+
+  /* Login */
+  #loginView { max-width: 360px; margin: 12vh auto; padding: 24px; border: 1px solid #ddd; border-radius: 8px; }
+  #loginView h1 { margin-top: 0; font-size: 22px; }
+  #loginView label { display: block; margin: 12px 0 4px; font-size: 13px; }
+  #loginView input { width: 100%; padding: 8px; border: 1px solid #c8ccd1; border-radius: 4px; }
+  #loginView button { width: 100%; margin-top: 16px; padding: 8px; }
+  .demo { margin-top: 16px; font-size: 13px; background: #f6f8fa; padding: 8px 10px; border-radius: 4px; }
+  .demo button { width: auto; margin: 4px 4px 0 0; padding: 2px 8px; }
+
+  /* App */
+  #appView { display: flex; height: 100vh; }
+  aside { width: 260px; border-right: 1px solid #ddd; padding: 12px; overflow-y: auto; background: #fafafa; display: flex; flex-direction: column; gap: 8px; }
+  aside .me { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #666; margin: 12px 0 4px; }
+  aside ul { list-style: none; margin: 0; padding: 0; }
+  aside li a { display: block; padding: 6px 8px; border-radius: 4px; color: inherit; text-decoration: none; }
+  aside li a .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  aside li a .s { display: block; font-size: 12px; color: #666; }
+  aside li a.active { background: #e6eefc; }
+  aside .empty { font-size: 13px; color: #888; padding: 4px 8px; }
+  .import { font-size: 12px; color: #666; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #placeholder { padding: 48px; color: #666; }
+  #docView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  header { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #ddd; }
+  #title { flex: 1; min-width: 0; font-size: 18px; border: 1px solid transparent; padding: 4px 6px; border-radius: 4px; }
+  #title:not([readonly]):hover, #title:focus { border-color: #ccc; }
+  #status { font-size: 13px; color: #666; white-space: nowrap; }
+  #status.err { color: #b3261e; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eef1f4; white-space: nowrap; }
+  #sharePanel { padding: 10px 16px; border-bottom: 1px solid #ddd; background: #f8fafd; font-size: 14px; }
+  #sharePanel form { display: flex; gap: 6px; margin-bottom: 8px; }
+  #sharePanel input { flex: 1; max-width: 320px; padding: 4px 8px; border: 1px solid #c8ccd1; border-radius: 4px; }
+  #sharePanel ul { list-style: none; padding: 0; margin: 0; }
+  #sharePanel li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .toolbar { display: flex; gap: 4px; padding: 6px 16px; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  .toolbar button { min-width: 32px; }
+  #editor { flex: 1; overflow-y: auto; padding: 24px 48px; outline: none; max-width: 860px; width: 100%; }
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<form id="loginView" hidden>
+  <h1>Sign in to Docs</h1>
+  <label for="email">Email</label>
+  <input id="email" type="email" autocomplete="username" required>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <div id="loginError" class="error" role="alert"></div>
+  <button class="primary" type="submit">Sign in</button>
+  <div class="demo">
+    Demo accounts (password <code>demo1234</code>):<br>
+    <button type="button" data-demo="alice@demo.com">Alice</button>
+    <button type="button" data-demo="bob@demo.com">Bob</button>
+    <button type="button" data-demo="carol@demo.com">Carol</button>
+  </div>
+</form>
+
+<!-- App -->
+<div id="appView" hidden>
+  <aside>
+    <div class="me"><span>Signed in as <b id="meName"></b></span><button id="logout">Log out</button></div>
+    <button class="primary" id="newDoc">+ New document</button>
+    <button id="importBtn">Import file…</button>
+    <div class="import">Supports .txt and .md (Markdown), max 1 MB. Creates a new document.</div>
+    <input id="importInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+    <div id="sidebarError" class="error" role="alert"></div>
+    <h2>My documents</h2>
+    <ul id="ownedList"></ul>
+    <h2>Shared with me</h2>
+    <ul id="sharedList"></ul>
+  </aside>
+  <main>
+    <div id="placeholder">Create a document, import a file, or pick one from the list.</div>
+    <div id="docView" hidden>
+      <header>
+        <input id="title" aria-label="Document title" maxlength="200">
+        <span id="roleBadge" class="badge"></span>
+        <span id="status" aria-live="polite"></span>
+        <button id="shareToggle" hidden>Share</button>
+      </header>
+      <div id="sharePanel" hidden>
+        <form id="shareForm">
+          <input id="shareEmail" type="email" list="userEmails" placeholder="Add people by email" required>
+          <datalist id="userEmails"></datalist>
+          <button class="primary" type="submit">Share</button>
+        </form>
+        <div id="shareError" class="error" role="alert"></div>
+        <div class="muted">People with access can view and edit. Only you can rename or change sharing.</div>
+        <ul id="shareList"></ul>
+      </div>
+      <div class="toolbar">
+        <button data-cmd="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+        <button data-cmd="italic" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
+        <button data-cmd="underline" title="Underline (Ctrl/Cmd+U)"><u>U</u></button>
+        <button data-block="H1">H1</button>
+        <button data-block="H2">H2</button>
+        <button data-block="P">Normal</button>
+        <button data-cmd="insertUnorderedList">• List</button>
+        <button data-cmd="insertOrderedList">1. List</button>
+      </div>
+      <div id="editor" contenteditable="true" spellcheck="true"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const AUTOSAVE_MS = 1200;
+
+let me = null;
+let current = null;      // open document as last loaded/saved
+let editVersion = 0;     // bumps on every edit
+let savedVersion = 0;    // editVersion at the last successful save
+let saveTimer = null;
+let saving = null;       // in-flight save promise
+
+// ---------- Sanitizing ----------
+// Content is stored as HTML. Every load and save goes through this allowlist,
+// so a shared document can't run script in another user's browser.
+const ALLOWED = new Set(['P','BR','B','STRONG','I','EM','U','H1','H2','H3','UL','OL','LI','DIV','SPAN']);
+const DROP_WITH_CONTENT = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','TEMPLATE','NOSCRIPT']);
+function sanitize(html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;  // template content is inert: no scripts run, no images load
+  const clean = (node) => {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === Node.TEXT_NODE) continue;
+      if (child.nodeType !== Node.ELEMENT_NODE || DROP_WITH_CONTENT.has(child.tagName)) { child.remove(); continue; }
+      if (!ALLOWED.has(child.tagName)) { clean(child); child.replaceWith(...child.childNodes); continue; }
+      for (const attr of [...child.attributes]) child.removeAttribute(attr.name);
+      clean(child);
+      // execCommand can nest a list inside <p>; re-parsing splits that into
+      // empty <p></p> siblings. Drop them (a typed blank line is <p><br></p>).
+      if (child.tagName === 'P' && !child.hasChildNodes()) child.remove();
+    }
+  };
+  clean(tpl.content);
+  return tpl.innerHTML;
+}
+
+// ---------- API ----------
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json' },
+    body: opts.body && JSON.stringify(opts.body),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/api/login') { showLogin(); }
+  if (!res.ok) { const e = new Error(body.error || `Request failed (${res.status})`); e.status = res.status; throw e; }
+  return body;
+}
+
+// ---------- Views ----------
+function showLogin() {
+  me = null; current = null;
+  $('appView').hidden = true; $('loginView').hidden = false;
+  $('email').focus();
+}
+
+async function showApp() {
+  $('loginView').hidden = true; $('appView').hidden = false;
+  $('meName').textContent = me.name;
+  const users = await api('/api/users');
+  $('userEmails').innerHTML = '';
+  for (const u of users) if (u.id !== me.id) $('userEmails').append(new Option(u.name, u.email));
+  await loadList();
+  const id = new URLSearchParams(location.search).get('doc');
+  if (id) openDoc(id); else closeDoc();
+}
+
+function setStatus(text, isError = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('err', isError);
+}
+
+function fmtTime(sqlUtc) {
+  return new Date(sqlUtc.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function docLink(d, subtitle) {
+  const li = document.createElement('li');
+  const a = document.createElement('a');
+  a.href = `?doc=${d.id}`;
+  if (current && d.id === current.id) a.className = 'active';
+  const t = document.createElement('span'); t.className = 't'; t.textContent = d.title;   // textContent: never parsed as HTML
+  const s = document.createElement('span'); s.className = 's'; s.textContent = subtitle;
+  a.append(t, s);
+  a.onclick = (e) => { e.preventDefault(); openDoc(d.id); };
+  li.append(a);
+  return li;
+}
+
+async function loadList() {
+  try {
+    const { owned, shared } = await api('/api/documents');
+    $('ownedList').replaceChildren(...owned.map((d) =>
+      docLink(d, d.share_count ? `Shared with ${d.share_count} · ${fmtTime(d.updated_at)}` : fmtTime(d.updated_at))));
+    $('sharedList').replaceChildren(...shared.map((d) => docLink(d, `by ${d.owner_name} · ${fmtTime(d.updated_at)}`)));
+    if (!owned.length) $('ownedList').innerHTML = '<li class="empty">No documents yet</li>';
+    if (!shared.length) $('sharedList').innerHTML = '<li class="empty">Nothing shared with you yet</li>';
+    $('sidebarError').textContent = '';
+  } catch (err) {
+    if (err.status !== 401) $('sidebarError').textContent = `Couldn't load documents: ${err.message}`;
+  }
+}
+
+function closeDoc() {
+  current = null;
+  $('docView').hidden = true; $('placeholder').hidden = false;
+  history.replaceState(null, '', location.pathname);
+}
+
+function renderShares(shares) {
+  $('shareList').replaceChildren(...shares.map((u) => {
+    const li = document.createElement('li');
+    const label = document.createElement('span'); label.textContent = `${u.name} (${u.email})`;
+    const rm = document.createElement('button'); rm.textContent = 'Remove'; rm.title = `Remove ${u.name}'s access`;
+    rm.onclick = async () => {
+      try { renderShares((await api(`/api/documents/${current.id}/shares/${u.id}`, { method: 'DELETE' })).shares); loadList(); }
+      catch (err) { $('shareError').textContent = err.message; }
+    };
+    li.append(label, rm);
+    return li;
+  }));
+  if (!shares.length) $('shareList').innerHTML = '<li class="muted">Only you have access.</li>';
+}
+
+async function openDoc(id) {
+  await flushSave();
+  let doc;
+  try {
+    doc = await api(`/api/documents/${id}`);
+  } catch (err) {
+    if (err.status === 401) return;
+    closeDoc();
+    $('placeholder').textContent = `Couldn't open document: ${err.message}`;
+    return;
+  }
+  current = doc;
+  editVersion = savedVersion = 0;
+  history.replaceState(null, '', `?doc=${doc.id}`);   // a refresh reopens this doc from the DB
+  const isOwner = doc.role === 'owner';
+  $('title').value = doc.title;
+  $('title').readOnly = !isOwner;
+  $('title').title = isOwner ? 'Click to rename' : 'Only the owner can rename';
+  $('roleBadge').textContent = isOwner ? 'Owner' : `Shared by ${doc.owner.name}`;
+  $('shareToggle').hidden = !isOwner;
+  $('sharePanel').hidden = true;
+  if (isOwner) renderShares(doc.shares);
+  $('editor').innerHTML = sanitize(doc.content_html);
+  setStatus(`Saved · ${fmtTime(doc.updated_at)}`);
+  $('placeholder').hidden = true; $('docView').hidden = false;
+  loadList();
+}
+
+// ---------- Saving (autosave + Ctrl/Cmd+S) ----------
+function markDirty() {
+  if (!current) return;
+  editVersion++;
+  setStatus('Unsaved changes');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, AUTOSAVE_MS);
+}
+
+async function save() {
+  clearTimeout(saveTimer);
+  if (!current || editVersion === savedVersion) return;
+  if (saving) { await saving; return save(); }   // one request at a time
+
+  const doc = current, version = editVersion;
+  const body = { content_html: sanitize($('editor').innerHTML) };
+  if (doc.role === 'owner') {
+    const title = $('title').value.trim();
+    if (!title) { setStatus('Title cannot be empty', true); return; }
+    body.title = title;
+  }
+  setStatus('Saving…');
+  saving = api(`/api/documents/${doc.id}`, { method: 'PUT', body });
+  try {
+    const updated = await saving;
+    if (current && current.id === doc.id) {
+      current = { ...current, ...updated };
+      savedVersion = version;
+      setStatus(editVersion === savedVersion ? `Saved · ${fmtTime(updated.updated_at)}` : 'Unsaved changes');
+    }
+    loadList();
+  } catch (err) {
+    setStatus(`Save failed: ${err.message}`, true);
+  } finally {
+    saving = null;
+  }
+}
+
+async function flushSave() { if (current && editVersion !== savedVersion) await save(); }
+
+// ---------- Events ----------
+$('loginView').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginError').textContent = '';
+  try {
+    me = await api('/api/login', { method: 'POST', body: { email: $('email').value, password: $('password').value } });
+    $('password').value = '';
+    await showApp();
+  } catch (err) { $('loginError').textContent = err.message; }
+});
+document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = () => {
+  $('email').value = b.dataset.demo; $('password').value = 'demo1234';
+  $('loginView').requestSubmit();
+});
+
+$('logout').onclick = async () => {
+  await flushSave();
+  await api('/api/logout', { method: 'POST' }).catch(() => {});
+  history.replaceState(null, '', location.pathname);
+  showLogin();
+};
+
+$('newDoc').onclick = async () => {
+  try {
+    const doc = await api('/api/documents', { method: 'POST', body: { title: 'Untitled document' } });
+    await openDoc(doc.id);
+    $('title').select();
+  } catch (err) { $('sidebarError').textContent = `Couldn't create document: ${err.message}`; }
+};
+
+$('importBtn').onclick = () => $('importInput').click();
+$('importInput').onchange = async () => {
+  const file = $('importInput').files[0];
+  $('importInput').value = '';
+  if (!file) return;
+  $('sidebarError').textContent = '';
+  if (!/\.(txt|md)$/i.test(file.name)) { $('sidebarError').textContent = 'Only .txt and .md files are supported.'; return; }
+  if (file.size > 1024 * 1024) { $('sidebarError').textContent = 'File is larger than 1 MB.'; return; }
+  try {
+    const doc = await api('/api/documents/import', { method: 'POST', body: { filename: file.name, text: await file.text() } });
+    await openDoc(doc.id);
+  } catch (err) { $('sidebarError').textContent = `Import failed: ${err.message}`; }
+};
+
+$('shareToggle').onclick = () => { $('sharePanel').hidden = !$('sharePanel').hidden; if (!$('sharePanel').hidden) $('shareEmail').focus(); };
+$('shareForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('shareError').textContent = '';
+  try {
+    const { shares } = await api(`/api/documents/${current.id}/shares`, { method: 'POST', body: { email: $('shareEmail').value } });
+    $('shareEmail').value = '';
+    renderShares(shares);
+    loadList();
+  } catch (err) { $('shareError').textContent = err.message; }
+});
+
+$('title').addEventListener('input', markDirty);
+$('title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); $('editor').focus(); } });
+$('editor').addEventListener('input', markDirty);
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+});
+window.addEventListener('beforeunload', (e) => {
+  if (current && editVersion !== savedVersion) { save(); e.preventDefault(); e.returnValue = ''; }
+});
+
+// Toolbar: document.execCommand is deprecated but still supported in all major
+// browsers, and keeps the app dependency-free. Storage is plain HTML, so an
+// editor library (e.g. Tiptap) could replace this without a data migration.
+document.querySelectorAll('.toolbar button').forEach((btn) => {
+  btn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the editor's selection
+  btn.addEventListener('click', () => {
+    if (btn.dataset.cmd) document.execCommand(btn.dataset.cmd);
+    else document.execCommand('formatBlock', false, btn.dataset.block);
+    $('editor').focus();
+    markDirty();
+  });
+});
+
+// ---------- Boot ----------
+(async () => {
+  try { me = await api('/api/me'); await showApp(); }
+  catch { showLogin(); }
+})();
+</script>
+</body>
+</html>
