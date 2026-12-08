@@ -1,0 +1,11 @@
+{
+  "name": "doc-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lightweight rich-text document editor (Node built-ins + SQLite, no dependencies)",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}
